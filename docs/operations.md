@@ -10,7 +10,7 @@ Use the repository's Actions page to inspect the `test` job and deployment. A su
 
 The launch configuration targets a main-branch ruleset requiring a pull request, one approving review, code owner review, resolved review conversations, and the `test` status check. It blocks deletion and force pushes and has no bypass actors. The bootstrap commit necessarily precedes this ruleset. Confirm the live settings at Settings → Rules → Rulesets; the launch handoff reports whether GitHub accepted them.
 
-**Single-maintainer limitation:** authors cannot approve their own PRs. Once protection is enabled, the founder needs another authorized reviewer/code owner for their own changes. Community PRs can be reviewed by @gsel001. Add trusted co-maintainers only with their consent and minimum necessary access. No additional reviewer or organization has been invented. GitHub Actions may require founder approval before a first-time external contributor's workflow runs; review the code first.
+**Independent review:** authors cannot approve their own PRs. Either eligible non-author Code Owner may review and merge after required checks and resolved review threads, subject to the [founding partnership](governance/FOUNDING_PARTNERSHIP.md). Jointly authored code, security or branch-rule changes need a qualified independent human reviewer; defer if none is available. See the [governance roster](governance/ROSTER.md) for current roles and verified access. Additional access requires mutual agreement, consent and least privilege. GitHub Actions may require an authorized repository maintainer to approve a first-time external contributor's workflow run; review the code first.
 
 Secret scanning and push protection were already active at repository creation and are preserved. Dependabot vulnerability alerts, security updates, and private vulnerability reporting are enabled. GitHub-hosted static Pages cannot set arbitrary security headers; a restrictive meta CSP protects resource loading, but HTTP-only defenses such as CSP frame-ancestors are unavailable here. Do not claim a full security audit or certified WCAG compliance.
 
@@ -32,7 +32,7 @@ The dependency-review workflow reviews new dependency vulnerabilities and allowe
 
 ## First partner checklist
 
-Follow verification.md; do not invite or message organizations on the founder's behalf without approval. A listing needs official public evidence, consent, reviewer, scope, safe contact route, and expiry. No field outcomes are assumed. Funding accounts, applications, purchases, and claims of charitable status remain unapproved.
+Follow verification.md; do not invite or message organizations on another person's or the project's behalf without appropriate authorization. Material external commitments require both Co-Owners' written agreement; routine outreach may be delegated by mutual agreement. A listing needs official public evidence, consent, reviewer, scope, safe contact route, and expiry. No field outcomes are assumed. Funding accounts, applications, purchases, and claims of charitable status remain unapproved.
 
 
 ## One-time setup safety and recovery
