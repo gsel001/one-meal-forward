@@ -8,7 +8,7 @@ OneMealForward is a free, open-source project making action against hunger acces
 
 ## What works today
 
-- A responsive mission board with accent-tolerant search and shareable links for location, language, skill, availability, effort, and verification filters.
+- A responsive mission board with search and location, language, skill, availability, effort, and verification filters. Free-text search matches equivalent Unicode spellings and lets you omit the acute accents in á, é, í, ó, and ú. It keeps ñ, ü, and other marks distinct and does not change the displayed text.
 - Real beginner tasks for this project: writing, translation, research, design, accessibility, and testing.
 - Organization mission submissions through moderated GitHub Issues.
 - Evidence-linked review and expiry status; expired or pending entries cannot recruit through the board.
@@ -52,7 +52,7 @@ Mission data is reviewed in pull requests, never ingested automatically from pub
 
 ## Maintainers and sustainability
 
-Founded and initially maintained by [@gsel001](https://github.com/gsel001). This is an independent volunteer project; nonprofit status is not claimed. The [roadmap](ROADMAP.md) prioritizes one properly reviewed organization request over vanity metrics. [Funding research](docs/funding-and-support.md) and the [30-day community plan](docs/community-plan.md) document next steps without promising eligibility or outcomes.
+Founded and initially maintained by [@gsel001](https://github.com/gsel001). Current shared leadership and verified repository roles are recorded in the [governance roster](docs/governance/ROSTER.md). This is an independent volunteer project; nonprofit status is not claimed. The [roadmap](ROADMAP.md) prioritizes one properly reviewed organization request over vanity metrics. [Funding research](docs/funding-and-support.md) and the [30-day community plan](docs/community-plan.md) document next steps without promising eligibility or outcomes.
 
 GitHub Pages hosts a static artifact built only after checks pass. GitHub Actions uses minimal job permissions and immutable dependency pins; untrusted pull requests run without deployment credentials. See [operations](docs/operations.md) for deployment, dependency review, protections, and the upkeep checklist.
 

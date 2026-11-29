@@ -1,16 +1,29 @@
+export function utcDateStart(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return NaN;
+  const time = Date.parse(`${value}T00:00:00Z`);
+  // Reject dates that the parser rolls into the following month.
+  return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === value ? time : NaN;
+}
+export function expiryTime(mission) {
+  return utcDateStart(mission.expiresAt) + 86400000;
+}
 export function effectiveStatus(mission, now = new Date()) {
   if (mission.example) return 'example';
-  if (mission.expiresAt && new Date(`${mission.expiresAt}T23:59:59Z`) < now) return 'expired';
+  const expiry = expiryTime(mission);
+  const currentTime = now.getTime();
+  if (!Number.isFinite(expiry) || !Number.isFinite(currentTime) || currentTime >= expiry) return 'expired';
   return mission.status;
 }
 function normalizeSearch(value) {
-  return String(value || '').normalize('NFKD').replace(/\p{M}/gu, '').trim().toLocaleLowerCase();
+  // Fold only the five acute-accented Latin vowels; keep ñ, ü, and other marks.
+  return value.normalize('NFC').toLocaleLowerCase()
+    .replace(/[áéíóú]/g, vowel => vowel.normalize('NFD')[0]);
 }
 export function filterMissions(missions, filters, now = new Date()) {
-  const query = normalizeSearch(filters.search);
+  const query = normalizeSearch((filters.search || '').trim());
   return missions.filter(m => {
     if (m.example) return false;
-    const haystack = normalizeSearch([m.title, m.description, m.organization, m.skill, m.location, m.mode, ...m.languages].join(' '));
+    const haystack = normalizeSearch([m.title, m.description, m.organization, m.skill, m.location].join(' '));
     return (!query || haystack.includes(query)) &&
       (!filters.skill || m.skill === filters.skill) &&
       (!filters.location || m.location === filters.location) &&

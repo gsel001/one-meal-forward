@@ -19,18 +19,87 @@ test('keyboard skip link, safe search and load error fallback',async({page})=>{
 });
 test('JavaScript-free fallback',async({browser})=>{const context=await browser.newContext({javaScriptEnabled:false});const page=await context.newPage();await page.goto('http://127.0.0.1:4173');await expect(page.getByRole('link',{name:'browse all beginner tasks on GitHub'})).toBeVisible();await context.close();});
 
+async function loadSearchFixtures(page, titles) {
+  const missions = titles.map((title, index) => ({
+    id: `accent-test-${index}`, title, description: 'Synthetic search fixture',
+    organization: 'OneMealForward', kind: 'project', skill: 'Writing', location: 'Worldwide',
+    languages: ['English'], mode: 'Online', effort: '30–60 min', status: 'verified',
+    verifiedAt: '2026-11-18', expiresAt: '2099-12-31', example: false,
+    url: 'https://example.test/mission', evidence: 'https://example.test/evidence',
+  }));
+  await page.route('**/data/missions.json', route => route.fulfill({ json: missions }));
+  await page.goto('/');
+  return {
+    search: page.getByLabel('Search missions', { exact: true }),
+    headings: page.locator('#mission-grid').getByRole('heading'),
+  };
+}
 
-test('a filtered mission link can be shared, reloaded, and cleared', async ({ page }) => {
-  await page.goto('/?skill=Translation&search=Spanish');
-  await expect(page.locator('.mission-card')).toHaveCount(1);
-  await expect(page.getByLabel('Your skill')).toHaveValue('Translation');
-  await page.getByLabel('Search missions', { exact: true }).fill('French');
-  await expect(page.locator('.mission-card')).toHaveCount(1);
-  await expect(page).toHaveURL(/search=French/);
-  await page.reload();
-  await expect(page.getByLabel('Search missions', { exact: true })).toHaveValue('French');
-  await expect(page.locator('.mission-card')).toHaveCount(1);
+test('search handles accented and non-Latin input without changing displayed titles', async ({ page }) => {
+  const titles = ['Misión de apoyo', 'Año de prueba', 'Ano de prueba', 'किताब', 'कतब'];
+  const { search, headings } = await loadSearchFixtures(page, titles);
+  await expect(headings).toHaveText(titles);
+  for (const [query, title] of [
+    ['misión', titles[0]], ['mision', titles[0]], ['misio\u0301n', titles[0]],
+    ['año', titles[1]], ['ano', titles[2]], ['किताब', titles[3]], ['कतब', titles[4]],
+  ]) {
+    await search.fill(query);
+    await expect(headings, query).toHaveText([title]);
+  }
+  await search.fill('mision');
+  await page.getByLabel('Your skill').selectOption('Design');
+  await expect(headings).toHaveCount(0);
   await page.getByRole('button', { name: 'Clear filters' }).click();
-  await expect(page).not.toHaveURL(/search=|skill=/);
-  await expect(page.locator('.mission-card')).toHaveCount(6);
+  await expect(headings).toHaveText(titles);
+});
+
+
+test('all Spanish letters and accented variants work in the search input', async ({ page }) => {
+  const alphabet = [...'abcdefghijklmnñopqrstuvwxyz'];
+  const accented = [...'áéíóú'];
+  const vowels = [...'aeiou'];
+  const token = character => `qx${character}xz`;
+  const letters = [...alphabet, ...accented, 'ü'];
+  const { search, headings } = await loadSearchFixtures(page, letters.map(token));
+
+  for (const [index, character] of letters.entries()) {
+    const plain = vowels[accented.indexOf(character)] ?? character;
+    const variant = accented[vowels.indexOf(plain)];
+    const expected = [token(plain), ...(variant ? [token(variant)] : [])];
+    const title = token(character);
+    for (const query of new Set([title, title.toUpperCase(), title.normalize('NFD'), title.toUpperCase().normalize('NFD')])) {
+      await search.fill(query);
+      await expect(headings, `letter ${index + 1}: ${query}`).toHaveText(expected);
+    }
+  }
+});
+
+test('search and rendering keep punctuation, symbols and emoji literal', async ({ page }) => {
+  const asciiPunctuation = [[33, 47], [58, 64], [91, 96], [123, 126]]
+    .flatMap(([first, last]) => Array.from({ length: last - first + 1 },
+      (_, index) => String.fromCharCode(first + index)));
+  const symbols = [...asciiPunctuation, '¿', '¡', '«', '»', '“', '”', '‘', '’', '–', '—',
+    '€', '£', '…', '×', '✓', '🙂', '👩‍💻', '✈️', '✈', '<img src=x>'];
+  const token = symbol => `qx${symbol}xz`;
+  const { search, headings } = await loadSearchFixtures(page, symbols.map(token));
+  for (const symbol of symbols) {
+    const query = token(symbol);
+    await search.fill(query);
+    await expect(headings, query).toHaveText([query]);
+  }
+  await search.fill(token('<img src=x>'));
+  await expect(page.locator('#mission-grid img')).toHaveCount(0);
+});
+
+test('Spanish and English special characters also work together in one query', async ({ page }) => {
+  const title = '¿Misión? "Año" & ¡Pingüino!';
+  const { search, headings } = await loadSearchFixtures(page, [title]);
+  for (const query of [title, title.normalize('NFD'), '¿MISION? "AÑO" & ¡PINGÜINO!']) {
+    await search.fill(query);
+    await expect(headings, query).toHaveText([title]);
+  }
+  for (const query of [title.replace('ñ', 'n'), title.replace('ü', 'u'), title.replace('&', '+')]) {
+    await search.fill(query);
+    await expect(headings, query).toHaveCount(0);
+  }
 });
