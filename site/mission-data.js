@@ -1,21 +1,16 @@
 import { safeUrl } from './filters.js';
+import { validReviewWindow } from './review-window.js';
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const PROJECT_ISSUE_PATTERN = /^https:\/\/github\.com\/gsel001\/one-meal-forward\/issues\/([1-9]\d*)$/;
 
-export function validUtcDate(value) {
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const time = Date.parse(value + 'T00:00:00.000Z');
-  return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === value;
-}
+export { validUtcDate } from './review-window.js';
 
 /** Validate facts that can be checked mechanically, before the public site builds.
  *  Human verification of consent and evidence is still required.
  */
 export function validateMissionData(missions, now = new Date()) {
   if (!Array.isArray(missions)) throw new Error('Mission data must be an array');
-  const today = now.toISOString().slice(0, 10);
   const ids = new Set();
   const projectIssues = new Set();
   for (const [index, m] of missions.entries()) {
@@ -35,12 +30,9 @@ export function validateMissionData(missions, now = new Date()) {
         new Set(m.languages).size !== m.languages.length) {
       throw new Error(label + ': languages must be nonempty, distinct strings');
     }
-    if (!validUtcDate(m.verifiedAt) || !validUtcDate(m.expiresAt)) {
-      throw new Error(label + ': verification and expiry need real UTC dates (YYYY-MM-DD)');
+    if (!validReviewWindow(m.verifiedAt, m.expiresAt, now)) {
+      throw new Error(label + ': verification window needs real UTC dates, must not start in the future, and must expire within 90 days');
     }
-    const interval = (Date.parse(m.expiresAt) - Date.parse(m.verifiedAt)) / DAY_MS;
-    if (m.verifiedAt > today) throw new Error(label + ': verifiedAt may not be in the future');
-    if (interval <= 0 || interval > 90) throw new Error(label + ': expiry must be within 90 days after verification');
     if (!safeUrl(m.url) || !safeUrl(m.evidence)) {
       throw new Error(label + ': public action and evidence URLs must be HTTPS');
     }

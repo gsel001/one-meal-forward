@@ -1,6 +1,16 @@
+import { utcDateStart, validReviewWindow } from './review-window.js';
+
+export { utcDateStart };
+
+export function expiryTime(mission) {
+  return utcDateStart(mission.expiresAt) + 86400000;
+}
 export function effectiveStatus(mission, now = new Date()) {
   if (mission.example) return 'example';
-  if (mission.expiresAt && new Date(`${mission.expiresAt}T23:59:59Z`) < now) return 'expired';
+  if (!validReviewWindow(mission.verifiedAt, mission.expiresAt, now)) return 'expired';
+  const expiry = expiryTime(mission);
+  const currentTime = now.getTime();
+  if (!Number.isFinite(expiry) || !Number.isFinite(currentTime) || currentTime >= expiry) return 'expired';
   return mission.status;
 }
 export function filterMissions(missions, filters, now = new Date()) {

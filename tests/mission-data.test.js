@@ -31,6 +31,7 @@ test('strict UTC dates reject normalization of impossible calendar days', () => 
 });
 
 test('verification windows cannot exceed 90 days or run backwards', () => {
+  assert.equal(validateMissionData([entry], now), true);
   failWith({ expiresAt: '2027-02-17' }, /within 90 days/);
   failWith({ expiresAt: '2026-11-18' }, /within 90 days/);
   failWith({ verifiedAt: '2026-11-19', expiresAt: '2026-12-01' }, /future/);
@@ -41,6 +42,7 @@ test('reject duplicate IDs, misleading project links, invalid status and example
   failWith({ id: 'project-2' }, /canonical issue/);
   failWith({ evidence: 'https://github.com/gsel001/one-meal-forward/issues/2' }, /canonical issue/);
   failWith({ url: 'https://evil.example/issues/1' }, /canonical issue/);
+  failWith({ url: 'https://github.com/gsel001/one-meal-forward/issues/../issues/1' }, /canonical issue/);
   failWith({ status: 'approved' }, /invalid status/);
   failWith({ example: true }, /examples/);
   failWith({ id: 'not a slug' }, /lowercase slug/);
