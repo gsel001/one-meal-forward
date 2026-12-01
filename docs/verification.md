@@ -36,7 +36,10 @@ A second reviewer is preferred for organization listings. Consult the [governanc
 
 ## Build-time validation (defense in depth)
 
-The static site build runs the pure mission validator in site/mission-data.js.
+The static site build runs the pure mission validator in `scripts/mission-data.js`,
+outside the files copied into `dist/`. Language labels must be distinct after
+trimming and collapsing whitespace, NFC normalization, and lowercasing; the
+original labels are preserved for display.
 It and the browser share the strict UTC review-window rule in
 site/review-window.js: real dates, no future review date, and expiry after
 review and no more than 90 days later. Every published record must also have a

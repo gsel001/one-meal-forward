@@ -1,5 +1,5 @@
 import { cp, mkdir, rm, readFile, readdir } from 'node:fs/promises';
-import { validateMissionData } from '../site/mission-data.js';
+import { validateMissionData } from './mission-data.js';
 const missions = JSON.parse(await readFile('site/data/missions.json', 'utf8'));
 validateMissionData(missions);
 const english = JSON.parse(await readFile('site/locales/en.json', 'utf8'));

@@ -1,10 +1,30 @@
-import { safeUrl } from './filters.js';
-import { validReviewWindow } from './review-window.js';
+import { safeUrl } from '../site/filters.js';
+import { validReviewWindow } from '../site/review-window.js';
 
 const ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const PROJECT_ISSUE_PATTERN = /^https:\/\/github\.com\/gsel001\/one-meal-forward\/issues\/([1-9]\d*)$/;
 
-export { validUtcDate } from './review-window.js';
+export { validUtcDate } from '../site/review-window.js';
+
+function validateLanguageLabels(languages, missionLabel) {
+  const message = missionLabel + ': languages must be nonempty, distinct strings';
+  if (!Array.isArray(languages) || languages.length === 0) throw new Error(message);
+  const positions = new Map();
+  for (const [index, language] of languages.entries()) {
+    const position = index + 1;
+    if (typeof language !== 'string') {
+      throw new Error(message + '; entry #' + position + ' must be a string');
+    }
+    // Normalize only for comparison; preserve the submitted spelling for display.
+    const key = language.trim().replace(/\s+/gu, ' ').normalize('NFC').toLowerCase().normalize('NFC');
+    if (!key) throw new Error(message + '; entry #' + position + ' is blank');
+    const first = positions.get(key);
+    if (first !== undefined) {
+      throw new Error(message + '; entries #' + first + ' and #' + position + ' are duplicates');
+    }
+    positions.set(key, position);
+  }
+}
 
 /** Validate facts that can be checked mechanically, before the public site builds.
  *  Human verification of consent and evidence is still required.
@@ -25,11 +45,7 @@ export function validateMissionData(missions, now = new Date()) {
     if (m.example !== false) throw new Error(label + ': examples may not be published');
     if (!['project', 'organization'].includes(m.kind)) throw new Error(label + ': invalid kind');
     if (!['verified', 'pending', 'expired'].includes(m.status)) throw new Error(label + ': invalid status');
-    if (!Array.isArray(m.languages) || m.languages.length === 0 ||
-        m.languages.some(language => typeof language !== 'string' || !language.trim()) ||
-        new Set(m.languages).size !== m.languages.length) {
-      throw new Error(label + ': languages must be nonempty, distinct strings');
-    }
+    validateLanguageLabels(m.languages, label);
     if (!validReviewWindow(m.verifiedAt, m.expiresAt, now)) {
       throw new Error(label + ': verification window needs real UTC dates, must not start in the future, and must expire within 90 days');
     }

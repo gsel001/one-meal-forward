@@ -1,7 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import { validUtcDate, validateMissionData } from '../site/mission-data.js';
+import { spawnSync } from 'node:child_process';
+import { cp, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { validUtcDate, validateMissionData } from '../scripts/mission-data.js';
 
 const now = new Date('2026-11-18T12:00:00.000Z');
 const entry = {
@@ -62,7 +65,101 @@ test('partner missions require review, consent, and HTTPS links', () => {
 
 test('missing names, languages and malformed records fail validation', () => {
   failWith({ title: '   ' }, /blank title/);
-  failWith({ languages: ['English', 'English'] }, /distinct strings/);
   assert.throws(() => validateMissionData({}, now), /must be an array/);
   assert.throws(() => validateMissionData([null], now), /record must be an object/);
+});
+
+test('language labels are unique after case, spacing, and canonical Unicode normalization', () => {
+  for (const languages of [
+    ['English', 'english'],
+    ['English', ' English '],
+    ['English', '\tENGLISH\n'],
+    ['Español', 'ESPAÑOL'],
+    ['Français', ' FRANC\u0327AIS '],
+    ['American Sign Language', ' american  sign language '],
+    ['English', 'Brazilian Portuguese', 'français canadien', 'BRAZILIAN\tPORTUGUESE'],
+    ['Modern Standard Arabic', 'modern\u00a0standard\u202farabic'],
+    [],
+    ['  '],
+    new Array(1),
+    ['English', null]
+  ]) {
+    failWith({ languages }, /languages must be nonempty, distinct strings/);
+  }
+
+  const labels = ['English', 'Espanol', 'Español', 'Ａ', 'A', 'العربية', '中文'];
+  const languages = Object.freeze([...labels]);
+  assert.equal(validateMissionData([{ ...entry, languages }], now), true);
+  assert.deepEqual(languages, labels);
+});
+
+test('duplicate language errors identify both list positions without echoing labels', () => {
+  const languages = ['English', 'Brazilian Portuguese', 'العربية', ' BRAZILIAN  PORTUGUESE '];
+  assert.throws(() => validateMissionData([{ ...entry, languages }], now), {
+    message: 'Mission #1: languages must be nonempty, distinct strings; entries #2 and #4 are duplicates'
+  });
+});
+
+test('language uniqueness is scoped to each mission', () => {
+  const secondUrl = 'https://github.com/gsel001/one-meal-forward/issues/2';
+  const missions = [
+    { ...entry, languages: ['Español', 'Français', 'American Sign Language', 'Brazilian Portuguese'] },
+    {
+      ...entry,
+      id: 'project-2',
+      url: secondUrl,
+      evidence: secondUrl,
+      languages: ['ESPAÑOL', 'français', ' american sign language ', 'BRAZILIAN PORTUGUESE']
+    }
+  ];
+  assert.equal(validateMissionData(missions, now), true);
+});
+
+test('publish build rejects duplicate languages before creating or replacing dist', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'omf-language-build-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  for (const file of ['site', 'scripts', 'PRIVACY.md', 'package.json']) {
+    await cp(file, join(root, file), { recursive: true });
+  }
+
+  const source = join(root, 'site/data/missions.json');
+  const output = join(root, 'dist/data/missions.json');
+  const build = () => spawnSync(process.execPath, ['scripts/build.mjs'], {
+    cwd: root, encoding: 'utf8', timeout: 10000
+  });
+  const languages = ['English', 'Español', 'العربية', 'American Sign Language'];
+  const valid = JSON.stringify([{ ...entry, languages }]);
+  const invalid = JSON.stringify([{ ...entry, languages: [...languages, ' american\tsign language '] }]);
+  const runBuild = () => {
+    const result = build();
+    assert.ifError(result.error);
+    return result;
+  };
+  const assertRejected = result => {
+    assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stderr, /entries #4 and #5 are duplicates/);
+  };
+
+  await writeFile(source, invalid);
+  assertRejected(runBuild());
+  await assert.rejects(stat(join(root, 'dist')), { code: 'ENOENT' });
+
+  await writeFile(source, valid);
+  const firstBuild = runBuild();
+  assert.equal(firstBuild.status, 0, firstBuild.stderr);
+  const previous = await readFile(output, 'utf8');
+  await assert.rejects(stat(join(root, 'dist/mission-data.js')), { code: 'ENOENT' });
+  for (const shared of ['filters.js', 'review-window.js']) {
+    assert.deepEqual(await readFile(join(root, 'dist', shared)),
+      await readFile(join(root, 'site', shared)));
+  }
+
+  await writeFile(source, invalid);
+  assertRejected(runBuild());
+  assert.equal(await readFile(output, 'utf8'), previous);
+
+  await writeFile(source, valid);
+  const recoveredBuild = runBuild();
+  assert.equal(recoveredBuild.status, 0, recoveredBuild.stderr);
+  assert.equal(await readFile(output, 'utf8'), valid);
 });
