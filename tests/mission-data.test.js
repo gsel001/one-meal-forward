@@ -19,7 +19,7 @@ function failWith(change, pattern) {
 
 test('validates the actual published mission records', async () => {
   const missions = JSON.parse(await readFile('site/data/missions.json', 'utf8'));
-  assert.equal(validateMissionData(missions, now), true);
+  assert.equal(validateMissionData(missions), true);
 });
 
 test('strict UTC dates reject normalization of impossible calendar days', () => {
