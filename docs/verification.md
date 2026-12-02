@@ -32,3 +32,27 @@ to receive the new data. Client-side expiry is not proof of current consent.
 7. Recheck the official source before renewal. Close, expire, or remove unavailable requests promptly. Check linked issue state weekly; the static site does not synchronize live with GitHub.
 
 A second reviewer is preferred for organization listings. Consult the [governance roster](governance/ROSTER.md) for current maintainers and verified access. Document any limitation in review capacity and do not invent a second approval or bypass required independent review. A correction or consent withdrawal suspends the listing pending review. No organization missions are present at launch.
+
+
+## Build-time validation (defense in depth)
+
+The static site build runs the pure mission validator in `scripts/mission-data.js`,
+outside the files copied into `dist/`. Language labels must be distinct after
+trimming and collapsing whitespace, NFC normalization, and lowercasing; the
+original labels are preserved for display.
+It and the browser share the strict UTC review-window rule in
+site/review-window.js: real dates, no future review date, and expiry after
+review and no more than 90 days later. Every published record must also have a
+unique slug ID, required visible fields, distinct language names, HTTPS
+action/evidence links, and no example flag.
+Project tasks must link to their own exact OneMealForward issue. Verified
+organization listings need a named reviewer and public consent evidence.
+A failed check prevents publication; it does **not** certify an organization.
+
+The validator and runtime expiry checks are covered by
+tests/mission-data.test.js and tests/filters.test.js, including impossible
+dates, duplicate records, untrusted URLs and missing consent. Invalid runtime
+review windows fail closed; expiry remains valid through the end of its UTC
+date. Dates are parsed strictly rather than silently rolling invalid dates
+forward. Human verification and promptly removing disputed or closed requests
+remain mandatory.

@@ -2,13 +2,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { filterMissions, effectiveStatus, safeUrl, reviewedContributions } from '../site/filters.js';
 const now = new Date('2026-11-18T12:00:00Z');
-const base = {id:'one',title:'Write a guide',description:'Accessible help',organization:'OneMealForward',skill:'Writing',location:'Worldwide',languages:['English'],mode:'Online',effort:'30–60 min',status:'verified',expiresAt:'2027-01-01',example:false};
+const base = {id:'one',title:'Write a guide',description:'Accessible help',organization:'OneMealForward',skill:'Writing',location:'Worldwide',languages:['English'],mode:'Online',effort:'30–60 min',status:'verified',verifiedAt:'2026-11-18',expiresAt:'2027-01-01',example:false};
 test('all six filters and case-insensitive search combine',()=>{assert.equal(filterMissions([base],{search:' WRITE ',skill:'Writing',location:'Worldwide',language:'English',mode:'Online',effort:'30–60 min',status:'verified'},now).length,1);for(const [key,value] of Object.entries({search:'missing',skill:'Design',location:'Detroit',language:'French',mode:'In person',effort:'1–2 hours',status:'pending'}))assert.equal(filterMissions([base],{[key]:value},now).length,0);});
 test('examples excluded from every public query',()=>assert.equal(filterMissions([{...base,example:true}],{},now).length,0));
-test('expiration overrides verified badge and filter',()=>{const expired={...base,expiresAt:'2026-11-17'};assert.equal(effectiveStatus(expired,now),'expired');assert.equal(filterMissions([expired],{status:'verified'},now).length,0);assert.equal(effectiveStatus({...base,expiresAt:'2026-11-18'},now),'verified');});
+test('expiration overrides verified badge and filter',()=>{const expired={...base,expiresAt:'2026-11-17'};assert.equal(effectiveStatus(expired,now),'expired');assert.equal(filterMissions([expired],{status:'verified'},now).length,0);assert.equal(effectiveStatus({...base,verifiedAt:'2026-11-17',expiresAt:'2026-11-18'},now),'verified');});
 test('pending records stay pending',()=>assert.equal(effectiveStatus({...base,status:'pending'},now),'pending'));
 test('expiry includes the final millisecond of the UTC day and changes at midnight',()=>{
- const mission={...base,expiresAt:'2028-02-29'};
+ const mission={...base,verifiedAt:'2027-12-01',expiresAt:'2028-02-29'};
  const before=new Date('2028-02-29T23:59:59.999Z');
  const boundary=new Date('2028-03-01T00:00:00.000Z');
  assert.equal(effectiveStatus(mission,before),'verified');
@@ -40,11 +40,11 @@ test('malformed expiry fails closed without changing example status', () => {
 });
 
 test('expiry rolls over at midnight UTC after a month or year ends', () => {
-  for (const [expiresAt, midnight] of [
-    ['2027-04-30', '2027-05-01T00:00:00Z'],
-    ['2027-12-31', '2028-01-01T00:00:00Z'],
+  for (const [verifiedAt, expiresAt, midnight] of [
+    ['2027-02-01', '2027-04-30', '2027-05-01T00:00:00Z'],
+    ['2027-10-02', '2027-12-31', '2028-01-01T00:00:00Z'],
   ]) {
-    const mission = { ...base, expiresAt };
+    const mission = { ...base, verifiedAt, expiresAt };
     const boundary = new Date(midnight);
     assert.equal(effectiveStatus(mission, new Date(boundary.getTime() - 1)), 'verified');
     assert.equal(effectiveStatus(mission, boundary), 'expired');
@@ -57,4 +57,17 @@ test('an invalid clock cannot verify a mission', () => {
   assert.equal(effectiveStatus(base, invalidClock), 'expired');
   assert.equal(filterMissions([base], { status: 'verified' }, invalidClock).length, 0);
   assert.equal(effectiveStatus({ ...base, example: true }, invalidClock), 'example');
+});
+
+test('invalid review windows fail closed at runtime', () => {
+  for (const change of [
+    { verifiedAt: 'not a date' },
+    { verifiedAt: '2026-11-19' },
+    { expiresAt: '2027-02-17' },
+    { expiresAt: '2026-11-18' },
+  ]) {
+    const mission = { ...base, ...change };
+    assert.equal(effectiveStatus(mission, now), 'expired');
+    assert.equal(filterMissions([mission], { status: 'verified' }, now).length, 0);
+  }
 });
