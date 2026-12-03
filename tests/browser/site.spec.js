@@ -103,3 +103,25 @@ test('Spanish and English special characters also work together in one query', a
     await expect(headings, query).toHaveCount(0);
   }
 });
+
+test.describe('Turkish browser locale', () => {
+  test.use({ locale: 'tr-TR' });
+
+  test('search keeps the same casing and narrow accent rules', async ({ page }) => {
+    const titles = ['Istanbul', 'Misión útil', 'Año', 'Pingüino'];
+    const { search, headings } = await loadSearchFixtures(page, titles);
+    await expect(headings).toHaveText(titles);
+    for (const [query, title] of [
+      ['istanbul', 'Istanbul'], ['ISTANBUL', 'Istanbul'],
+      ['MISION UTIL', 'Misión útil'], ['misio\u0301n u\u0301til', 'Misión útil'],
+      ['AÑO', 'Año'], ['PINGÜINO', 'Pingüino'],
+    ]) {
+      await search.fill(query);
+      await expect(headings, query).toHaveText([title]);
+    }
+    for (const query of ['ıstanbul', 'ano', 'pinguino']) {
+      await search.fill(query);
+      await expect(headings, query).toHaveCount(0);
+    }
+  });
+});

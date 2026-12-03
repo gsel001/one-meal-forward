@@ -1,23 +1,26 @@
-export function utcDateStart(value) {
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return NaN;
-  const time = Date.parse(`${value}T00:00:00Z`);
-  // Reject dates that the parser rolls into the following month.
-  return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === value ? time : NaN;
-}
+import { utcDateStart, validReviewWindow } from './review-window.js';
+
+export { utcDateStart };
+
 export function expiryTime(mission) {
   return utcDateStart(mission.expiresAt) + 86400000;
 }
 export function effectiveStatus(mission, now = new Date()) {
   if (mission.example) return 'example';
+  if (!validReviewWindow(mission.verifiedAt, mission.expiresAt, now)) return 'expired';
   const expiry = expiryTime(mission);
   const currentTime = now.getTime();
   if (!Number.isFinite(expiry) || !Number.isFinite(currentTime) || currentTime >= expiry) return 'expired';
   return mission.status;
 }
+const SPANISH_ACUTE_VOWELS = { á: 'a', é: 'e', í: 'i', ó: 'o', ú: 'u' };
+
 function normalizeSearch(value) {
-  // Fold only the five acute-accented Latin vowels; keep ñ, ü, and other marks.
-  return value.normalize('NFC').toLocaleLowerCase()
-    .replace(/[áéíóú]/g, vowel => vowel.normalize('NFD')[0]);
+  // Use the same casing in every browser locale and fold only these five vowels.
+  return value.normalize('NFC')
+    .toLowerCase()
+    .normalize('NFC')
+    .replace(/[áéíóú]/g, vowel => SPANISH_ACUTE_VOWELS[vowel]);
 }
 export function filterMissions(missions, filters, now = new Date()) {
   const query = normalizeSearch((filters.search || '').trim());
