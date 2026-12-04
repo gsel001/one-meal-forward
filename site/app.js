@@ -51,6 +51,7 @@ try {
   form.addEventListener('reset', () => { limit = 6; setTimeout(render, 0); });
   more.addEventListener('click', () => { const previous = limit; limit += 6; render(); const first = grid.children[previous]?.querySelector('a'); first?.focus(); });
   render();
+  form.hidden = missions.length === 0;
   document.querySelector('#contribution-count').textContent = reviewedContributions(impact).length;
   document.querySelector('#partner-count').textContent = missions.filter(m => !m.example && m.kind === 'organization' && effectiveStatus(m) === 'verified').length;
   document.querySelector('#impact-note').textContent = `${impact.note} Ledger as of ${impact.asOf}.`;

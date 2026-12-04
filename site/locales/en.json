@@ -2,7 +2,7 @@
   "brand": "OneMealForward",
   "search": "Search missions",
   "results": "missions match",
-  "empty": "No missions match these filters. Try another skill or clear your filters.",
+  "empty": "No missions to show. You can browse open beginner tasks on GitHub below.",
   "open": "View task on GitHub",
   "verified": "Project task",
   "pending": "Pending review",

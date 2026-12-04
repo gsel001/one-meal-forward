@@ -10,13 +10,18 @@ Measure accepted useful work, review responsiveness, and verified organization n
 
 ## Search and share hygiene
 
-The homepage declares one canonical public URL and provides Open Graph and
-summary-card metadata, robots.txt and a single-page sitemap.xml. These help
-search engines and collaborators recognize the official site but do not
-guarantee indexing, search position, click-through, volunteer turnout, or
-food-relief outcomes. Keep the canonical address, sitemap and GitHub Pages
-deployment aligned; update all three together if a custom domain is adopted.
+The homepage is the only page in the project sitemap. Keep its canonical URL,
+Open Graph URL, preview image and sitemap aligned with the published GitHub
+Pages address. The preview uses the site's own illustrated plate. Update its
+alternative text and dimensions when replacing the image.
 
-Do not use fabricated impact statistics, fake endorsements, copied partner
-logos or unverified social proof in link previews. The current site uses text
-metadata only; avoid promising an image preview when none is supplied.
+Crawlers look for robots.txt at the host root. A file in this repository's
+project subdirectory cannot set host crawl rules. An authorized Search Console
+owner can submit the project sitemap after deployment. Check the canonical and
+sitemap on the live site; search engines choose their own titles, snippets and
+canonical URLs. Google supports a separate site name at domain or subdomain
+level. This project is hosted in a subdirectory.
+
+Describe current volunteer tasks and link to their public evidence. Claims about
+organizations and outcomes require the same verification in previews as on the
+board. Search traffic does not measure food relief.
