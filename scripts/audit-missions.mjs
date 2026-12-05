@@ -1,11 +1,10 @@
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
+import { effectiveStatus } from '../site/filters.js';
 const issueUrlPattern = /^https:\/\/github\.com\/gsel001\/one-meal-forward\/issues\/([1-9]\d*)$/;
 const apiBase = 'https://api.github.com/repos/gsel001/one-meal-forward/issues/';
 export function actionableProjectIssues(missions, now = new Date()) {
-  const today = now.toISOString().slice(0, 10);
-  return missions.filter(m => m.kind === 'project' && m.status === 'verified' &&
-    !m.example && typeof m.expiresAt === 'string' && m.expiresAt >= today);
+  return missions.filter(m => m.kind === 'project' && effectiveStatus(m, now) === 'verified');
 }
 export async function auditProjectIssues(missions, {
   fetchImpl = fetch, now = new Date(), token = process.env.GITHUB_TOKEN
@@ -33,6 +32,8 @@ export async function auditProjectIssues(missions, {
       const issue = await response.json();
       if (issue.number !== number || issue.pull_request || issue.state !== 'open') {
         failures.push({ id: mission.id, reason: 'Issue #' + number + ' is not an open issue' });
+      } else if (issue.html_url !== mission.url) {
+        failures.push({ id: mission.id, reason: 'Issue #' + number + ' does not match the canonical project issue URL' });
       }
     } catch (error) {
       failures.push({ id: mission.id, reason: 'Issue availability could not be checked (' + (error?.name || 'network error') + ')' });
@@ -42,8 +43,9 @@ export async function auditProjectIssues(missions, {
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const missions = JSON.parse(await readFile(new URL('../site/data/missions.json', import.meta.url), 'utf8'));
-  const checked = actionableProjectIssues(missions);
-  const failures = await auditProjectIssues(missions);
+  const now = new Date();
+  const checked = actionableProjectIssues(missions, now);
+  const failures = await auditProjectIssues(missions, { now });
   console.log('Checked ' + checked.length + ' currently advertised project tasks.');
   for (const failure of failures) console.error(failure.id + ': ' + failure.reason);
   if (failures.length) {

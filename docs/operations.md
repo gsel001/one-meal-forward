@@ -10,7 +10,7 @@ Use the repository's Actions page to inspect the `test` job and deployment. A su
 
 The launch configuration targets a main-branch ruleset requiring a pull request, one approving review, code owner review, resolved review conversations, and the `test` status check. It blocks deletion and force pushes and has no bypass actors. The bootstrap commit necessarily precedes this ruleset. Confirm the live settings at Settings → Rules → Rulesets; the launch handoff reports whether GitHub accepted them.
 
-**Single-maintainer limitation:** authors cannot approve their own PRs. Once protection is enabled, the founder needs another authorized reviewer/code owner for their own changes. Community PRs can be reviewed by @gsel001. Add trusted co-maintainers only with their consent and minimum necessary access. No additional reviewer or organization has been invented. GitHub Actions may require founder approval before a first-time external contributor's workflow runs; review the code first.
+**Independent review:** authors cannot approve their own PRs. Either partner may merge a routine contribution only after eligible independent non-author human approval, passing required checks and resolution of required review threads, subject to the [founding partnership](governance/FOUNDING_PARTNERSHIP.md). Jointly authored code, security or branch-rule changes need a qualified independent human reviewer; defer if none is available. See the [governance roster](governance/ROSTER.md) for current roles and verified access. Additional access requires mutual agreement, consent and least privilege. GitHub Actions may require an authorized repository maintainer to approve a first-time external contributor's workflow run; review the code first.
 
 Secret scanning and push protection were already active at repository creation and are preserved. Dependabot vulnerability alerts, security updates, and private vulnerability reporting are enabled. GitHub-hosted static Pages cannot set arbitrary security headers; a restrictive meta CSP protects resource loading, but HTTP-only defenses such as CSP frame-ancestors are unavailable here. Do not claim a full security audit or certified WCAG compliance.
 
@@ -32,23 +32,49 @@ The dependency-review workflow reviews new dependency vulnerabilities and allowe
 
 ## First partner checklist
 
-Follow verification.md; do not invite or message organizations on the founder's behalf without approval. A listing needs official public evidence, consent, reviewer, scope, safe contact route, and expiry. No field outcomes are assumed. Funding accounts, applications, purchases, and claims of charitable status remain unapproved.
+Follow verification.md; do not invite or message organizations on another person's or the project's behalf without appropriate authorization. Material external commitments require both Co-Owners' written agreement; routine outreach may be delegated by mutual agreement. A listing needs official public evidence, consent, reviewer, scope, safe contact route, and expiry. No field outcomes are assumed. Funding accounts, applications, purchases, and claims of charitable status remain unapproved.
 
+
+## One-time setup safety and recovery
+
+The launch helper (scripts/configure-github.py) is **not a maintenance
+or synchronization tool**. Running it without arguments performs a local
+no-op and makes no network calls. It requires an explicit --apply switch
+and verifies the authenticated GitHub owner for first-time initialization.
+It creates only issue scaffolding and an empty mission catalogue; genuine tasks
+require a reviewed PR and must not inherit invented verification dates.
+If any issue or pull request already exists (open or closed), it stops before
+making changes. It never matches or adopts public issues by title, even when
+the reported author is the owner. Existing issue content is not review evidence.
+An interrupted setup must be inspected manually rather than rerun as maintenance.
+If site/data/missions.json already exists, it refuses to alter GitHub or
+rewrite the data file. It also uses an exclusive-create operation to
+prevent accidental overwrite. Never delete live mission records to rerun it.
+
+For disaster recovery, restore code and records from reviewed Git history
+or a verified independent export; do not rerun bootstrap to regenerate
+the active catalogue. Rebuild locally with npm ci --ignore-scripts,
+npm test, and npm run build, and publish only through the protected main
+branch after review. Reconfirm partner permissions and expiry dates before
+republishing any recovered organization listing. A backup of repository code
+is not a backup of deleted external GitHub discussions or issues.
+
+The bootstrap safety behavior is checked in CI using Python's standard
+library (tests/test_bootstrap.py); no pip packages are installed.
 
 ## Automated mission issue health check
 
 The read-only **Mission issue health** workflow runs daily and on manual dispatch.
-It checks that each currently advertised, unexpired OneMealForward project task
-still points to an **open GitHub issue**. It skips expired, pending, and partner
-listings. It requires no paid monitor or write-access token.
+It checks that each verified project task with a current review window still
+points to the same open GitHub issue. It uses the site's status and UTC expiry
+rules, skips pending, expired, and partner records, and needs no paid monitor
+or write-access token.
 
-A failed run may mean a task closed, was deleted, or GitHub's API was unavailable.
-Treat failures as a review request, **not proof of wrongdoing**. Inspect the
-linked issue, then update or remove the record via a reviewed pull request.
-The workflow deliberately does not publish content or automatically extend
-verification dates. A closed task can still appear on the static board until a
-maintainer changes the data and redeploys it; this monitor reduces that window
-but does not make the board real-time.
+A failed run can mean a task closed, was moved or deleted, or GitHub's API
+could not verify it. Inspect the linked issue before changing any listing.
+Update or remove a record only through a reviewed pull request. The workflow
+does not publish content or extend verification dates. A closed issue can
+still appear on the static board until a reviewed data change is deployed.
 
-To run locally with access to GitHub: node scripts/audit-missions.mjs.
-To test without network access: node --test tests/audit-missions.test.js.
+To run locally with access to GitHub: `node scripts/audit-missions.mjs`.
+To test without network access: `node --test tests/audit-missions.test.js`.
