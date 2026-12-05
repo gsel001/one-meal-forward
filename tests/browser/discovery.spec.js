@@ -126,7 +126,7 @@ test('volunteer and organization routes survive a missing app module', async ({ 
 test('an empty board offers a next step without unusable filters', async ({ page }) => {
   await page.route('**/data/missions.json', route => route.fulfill({ json: [] }));
   await page.goto('/');
-  await expect(page.locator('#empty')).toHaveText(/\S/);
+  await expect(page.locator('#empty')).toHaveText('There are no missions available right now. Browse beginner tasks on GitHub below.');
   await expect(page.locator('#filters')).toBeHidden();
   await expect(page.getByRole('link', { name: 'browse all beginner tasks on GitHub' })).toBeVisible();
 });

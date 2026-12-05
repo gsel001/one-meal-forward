@@ -58,7 +58,9 @@ try {
     const filtered = filterMissions(missions, Object.fromEntries(new FormData(form)), now);
     grid.replaceChildren(...filtered.slice(0, limit).map(m => card(m, strings, now, render)));
     count.textContent = `${filtered.length} ${strings.results} · showing ${Math.min(limit, filtered.length)}`;
-    empty.hidden = filtered.length > 0; empty.textContent = strings.empty; more.hidden = filtered.length <= limit;
+    empty.hidden = filtered.length > 0;
+    empty.textContent = missions.length === 0 ? strings.noMissions : strings.noResults;
+    more.hidden = filtered.length <= limit;
     document.querySelector('#partner-count').textContent = missions.filter(m => !m.example && m.kind === 'organization' && effectiveStatus(m, now) === 'verified').length;
     // Keep focus in the same card; if filtering removes it, announce results.
     if (focusedTitle) {
