@@ -10,8 +10,18 @@ test.describe('published files', () => {
   test('the initial homepage identifies one indexable page', async ({ page, request }) => {
     expect((await page.goto('/')).status()).toBe(200);
     const head = page.locator('head');
-    const title = head.locator('title');
-    await expect(title).toHaveCount(1);
+    const singletonMetadata = [
+      'title',
+      'link[rel~="canonical" i]',
+      'meta[name="description" i]',
+      'meta[name="twitter:card" i]',
+      ...['type', 'site_name', 'title', 'description', 'url', 'image',
+        'image:type', 'image:width', 'image:height', 'image:alt']
+        .map(property => `meta[property="og:${property}" i]`)
+    ];
+    for (const selector of singletonMetadata) {
+      await expect(head.locator(selector), selector).toHaveCount(1);
+    }
     await expect(page).toHaveTitle(/\S/);
     await expect(head.locator('link[rel~="canonical" i]')).toHaveAttribute('href', home.href);
     await expect(head.locator('meta[property="og:url"]')).toHaveAttribute('content', home.href);
@@ -49,6 +59,21 @@ test.describe('published files', () => {
     expect(files.filter(file => /\.html?$/i.test(file))).toEqual(['index.html']);
   });
 
+  test('the homepage declares one WebSite name and canonical URL', async ({ page }) => {
+    await page.goto('/');
+    const website = page.locator('script[type="application/ld+json"]');
+    await expect(website).toHaveCount(1);
+    const metadata = JSON.parse(await website.textContent());
+    expect(metadata).toMatchObject({
+      '@context': 'https://schema.org',
+      '@type': 'WebSite',
+      name: 'One Meal Forward',
+      url: home.href
+    });
+    await expect(page.locator('head link[rel~="canonical" i]')).toHaveAttribute('href', metadata.url);
+    await expect(page.locator('head meta[property="og:site_name"]')).toHaveAttribute('content', metadata.name);
+  });
+
   test('navigation and preview assets resolve from the custom domain', async ({ page, request }) => {
     await page.goto('/');
     const brokenFragments = await page.locator('a[href^="#"]').evaluateAll(links =>
@@ -63,6 +88,7 @@ test.describe('published files', () => {
     await expect(page.locator('meta[property="og:image:alt"]')).toHaveAttribute('content', /\S/);
     const resources = await page.locator('script[src],link[rel="stylesheet"],link[rel~="icon"],img[src]').evaluateAll(
       elements => elements.map(el => el.getAttribute('src') || el.getAttribute('href')));
+    for (const ref of resources) expect(ref).toMatch(/^\.\//);
     for (const ref of [...resources, preview]) {
       const url = new URL(ref, home);
       expect(url.origin, ref).toBe(home.origin);
@@ -100,7 +126,7 @@ test('volunteer and organization routes survive a missing app module', async ({ 
 test('an empty board offers a next step without unusable filters', async ({ page }) => {
   await page.route('**/data/missions.json', route => route.fulfill({ json: [] }));
   await page.goto('/');
-  await expect(page.locator('#empty')).toHaveText(/\S/);
+  await expect(page.locator('#empty')).toHaveText('There are no missions available right now. Browse beginner tasks on GitHub below.');
   await expect(page.locator('#filters')).toBeHidden();
   await expect(page.getByRole('link', { name: 'browse all beginner tasks on GitHub' })).toBeVisible();
 });
