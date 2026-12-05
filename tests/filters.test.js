@@ -59,6 +59,24 @@ test('an invalid clock cannot verify a mission', () => {
   assert.equal(effectiveStatus({ ...base, example: true }, invalidClock), 'example');
 });
 
+test('search tolerates Spanish vowel acute accents and equivalent Unicode spellings', () => {
+  const mission = { ...base, title: 'Misión útil', description: 'Café' };
+  for (const search of ['  MISION  ', 'misión', 'misio\u0301n', 'util', 'cafe']) {
+    assert.deepEqual(filterMissions([mission], { search, skill: 'Writing' }, now), [mission], search);
+  }
+  assert.deepEqual(filterMissions([mission], { search: 'mision', skill: 'Design' }, now), []);
+  assert.equal(mission.title, 'Misión útil');
+});
+
+test('search preserves ñ, diaeresis and marks in other scripts', () => {
+  const titles = ['Año', 'Ano', 'Pingüino', 'Pinguino', 'किताब', 'कतब', 'ά', 'α'];
+  const missions = titles.map((title, index) => ({ ...base, id: `sample-${index}`, title }));
+  for (const [index, search] of titles.entries()) {
+    assert.deepEqual(filterMissions(missions, { search }, now), [missions[index]], search);
+  }
+  assert.deepEqual(filterMissions(missions, { search: 'an\u0303o' }, now), [missions[0]]);
+});
+
 test('invalid review windows fail closed at runtime', () => {
   for (const change of [
     { verifiedAt: 'not a date' },
