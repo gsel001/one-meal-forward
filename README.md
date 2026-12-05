@@ -8,7 +8,7 @@ One Meal Forward supports SDG 2, Zero Hunger, by building a public mission board
 
 ## What works today
 
-- A responsive mission board with search and location, language, skill, availability, effort, and verification filters.
+- A responsive mission board with search and location, language, skill, availability, effort, and verification filters. Free-text search uses the same case matching regardless of browser language and matches canonically equivalent Unicode spellings. You can omit the acute accents in á, é, í, ó, and ú; ñ, ü, and other marks stay distinct. Displayed text is unchanged.
 - Real beginner tasks for this project: writing, translation, research, design, accessibility, and testing.
 - Organization mission submissions through moderated GitHub Issues.
 - Evidence-linked review and expiry status; expired or pending entries cannot recruit through the board.
