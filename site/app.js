@@ -81,6 +81,7 @@ try {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
   window.addEventListener('pageshow', render);
   render();
+  form.hidden = missions.length === 0;
   document.querySelector('#contribution-count').textContent = reviewedContributions(impact).length;
   document.querySelector('#impact-note').textContent = `${impact.note} Ledger as of ${impact.asOf}.`;
 } catch {
