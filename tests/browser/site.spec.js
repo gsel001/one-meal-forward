@@ -19,21 +19,96 @@ test('keyboard skip link, safe search and load error fallback',async({page})=>{
 });
 test('JavaScript-free fallback',async({browser})=>{const context=await browser.newContext({javaScriptEnabled:false});const page=await context.newPage();await page.goto('http://127.0.0.1:4173');await expect(page.getByRole('link',{name:'browse all beginner tasks on GitHub'})).toBeVisible();await context.close();});
 
-async function loadSearchFixtures(page, titles) {
-  const missions = titles.map((title, index) => ({
+const searchDate = '2026-12-05';
+const searchExpires = '2026-12-31';
+
+function searchFixture(title, index, overrides = {}) {
+  return {
     id: `accent-test-${index}`, title, description: 'Synthetic search fixture',
     organization: 'OneMealForward', kind: 'project', skill: 'Writing', location: 'Worldwide',
     languages: ['English'], mode: 'Online', effort: '30–60 min', status: 'verified',
-    verifiedAt: '2026-11-18', expiresAt: '2099-12-31', example: false,
-    url: 'https://example.test/mission', evidence: 'https://example.test/evidence',
-  }));
-  await page.route('**/data/missions.json', route => route.fulfill({ json: missions }));
-  await page.goto('/');
-  return {
-    search: page.getByLabel('Search missions', { exact: true }),
-    headings: page.locator('#mission-grid').getByRole('heading'),
+    verifiedAt: searchDate, expiresAt: searchExpires, example: false,
+    url: `https://example.test/mission/${index}`, evidence: 'https://example.test/evidence',
+    ...overrides,
   };
 }
+
+async function openSearch(page, missions, now = `${searchDate}T12:00:00.000Z`) {
+  // Pause before navigation. Start slightly earlier so the clock cannot
+  // advance past the requested pause time while the runner sets it up.
+  await page.clock.install({ time: new Date(Date.parse(now) - 60_000) });
+  await page.clock.pauseAt(new Date(now));
+  await page.route('**/data/missions.json', route => route.fulfill({ json: missions }));
+  await page.goto('/');
+  const cards = page.locator('#mission-grid .mission-card');
+  return {
+    search: page.getByLabel('Search missions', { exact: true }),
+    cards,
+    headings: cards.getByRole('heading'),
+    verification: page.getByLabel('Verification', { exact: true }),
+  };
+}
+
+async function loadSearchFixtures(page, titles) {
+  const missions = titles.map((title, index) => searchFixture(title, index));
+  const ui = await openSearch(page, missions);
+  // Route fixtures bypass the build's mission-data validation. Check the
+  // rendered state before testing search so expired matches cannot pass.
+  const visible = missions.slice(0, 6);
+  await expect(ui.cards).toHaveCount(visible.length);
+  for (const [index, mission] of visible.entries()) {
+    const card = ui.cards.nth(index);
+    await expect(card.locator('.badge.verified')).toBeVisible();
+    await expect(card.locator('[data-mission-action]')).toHaveAttribute('href', mission.url);
+  }
+  return ui;
+}
+
+test('identically titled search results respect verification and task links', async ({ page }) => {
+  const title = 'Misión útil';
+  const missions = [
+    searchFixture(title, 0, { verifiedAt: '2026-09-06', expiresAt: searchDate }), // 90 days
+    searchFixture(title, 1, { verifiedAt: '2026-09-05', expiresAt: searchDate }), // 91 days
+    searchFixture(title, 2, { status: 'pending' }),
+    searchFixture(title, 3, { verifiedAt: '2026-12-01', expiresAt: '2026-12-04' }),
+    searchFixture(title, 4, { example: true }),
+    searchFixture(title, 5, { verifiedAt: '2026-12-06' }),
+  ];
+  const { search, cards, verification } = await openSearch(page, missions);
+  const ids = cards.getByRole('heading');
+  await search.fill('MISIO\u0301N UTIL');
+  await expect(ids).toHaveText(Array(5).fill(title));
+  await expect(cards.locator('[data-mission-action]')).toHaveCount(1);
+  await expect(cards.locator('[data-mission-action]')).toHaveAttribute('href', missions[0].url);
+  await verification.selectOption('verified');
+  await expect(cards).toHaveCount(1);
+  await expect(ids).toHaveAttribute('id', 'mission-accent-test-0');
+  await verification.selectOption('pending');
+  await expect(cards).toHaveCount(1);
+  await expect(ids).toHaveAttribute('id', 'mission-accent-test-2');
+  await expect(cards.locator('[data-mission-action]')).toHaveCount(0);
+  await verification.selectOption('expired');
+  await expect(cards.locator('.badge.expired')).toHaveCount(3);
+  await expect(cards.locator('[data-mission-action]')).toHaveCount(0);
+});
+
+test('an active normalized query stays applied when one match expires at midnight UTC', async ({ page }) => {
+  const title = 'Misión útil';
+  const missions = [
+    searchFixture(title, 0, { expiresAt: searchDate, verifiedAt: '2026-12-01' }),
+    searchFixture(title, 1),
+    searchFixture('Different active title', 2),
+  ];
+  const { search, cards, verification } = await openSearch(page, missions, `${searchDate}T23:59:59.999Z`);
+  await search.fill('MISION UTIL');
+  await verification.selectOption('verified');
+  await expect(cards.locator('[data-mission-action]')).toHaveCount(2);
+  await page.clock.runFor(1);
+  await expect(search).toHaveValue('MISION UTIL');
+  await expect(verification).toHaveValue('verified');
+  await expect(cards).toHaveCount(1);
+  await expect(cards.locator('[data-mission-action]')).toHaveAttribute('href', missions[1].url);
+});
 
 test('search handles accented and non-Latin input without changing displayed titles', async ({ page }) => {
   const titles = ['Misión de apoyo', 'Año de prueba', 'Ano de prueba', 'किताब', 'कतब'];
@@ -50,6 +125,7 @@ test('search handles accented and non-Latin input without changing displayed tit
   await page.getByLabel('Your skill').selectOption('Design');
   await expect(headings).toHaveCount(0);
   await page.getByRole('button', { name: 'Clear filters' }).click();
+  await page.clock.runFor(1);
   await expect(headings).toHaveText(titles);
 });
 
