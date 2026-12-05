@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { readdir } from 'node:fs/promises';
 
-const home = new URL('https://gsel001.github.io/one-meal-forward/');
+const home = new URL('https://onemealforward.dev/');
 const repo = 'https://github.com/gsel001/one-meal-forward';
 
 test.describe('published files', () => {
@@ -36,12 +36,20 @@ test.describe('published files', () => {
     }, await sitemap.text());
     expect(entries).toEqual([[home.href]]);
 
+    const robotsFile = await request.get('/robots.txt');
+    expect(robotsFile.status()).toBe(200);
+    expect((await robotsFile.text()).trim().split(/\r?\n/)).toEqual([
+      'User-agent: *',
+      'Disallow:',
+      'Sitemap: https://onemealforward.dev/sitemap.xml'
+    ]);
+
     // Review each new HTML route before including it in the Pages artifact.
     const files = await readdir('dist', { recursive: true });
     expect(files.filter(file => /\.html?$/i.test(file))).toEqual(['index.html']);
   });
 
-  test('navigation and preview assets resolve under the project path', async ({ page, request }) => {
+  test('navigation and preview assets resolve from the custom domain', async ({ page, request }) => {
     await page.goto('/');
     const brokenFragments = await page.locator('a[href^="#"]').evaluateAll(links =>
       links.map(link => link.hash.slice(1)).filter(id => !document.getElementById(id)));
@@ -50,7 +58,7 @@ test.describe('published files', () => {
     await expect(page.locator(`a[href="${repo}/issues/new?template=mission.yml"]`)).toBeVisible();
 
     const image = page.locator('meta[property="og:image"]');
-    await expect(image).toHaveAttribute('content', /^https:\/\//);
+    await expect(image).toHaveAttribute('content', new URL('shared-plate.png', home).href);
     const preview = await image.getAttribute('content');
     await expect(page.locator('meta[property="og:image:alt"]')).toHaveAttribute('content', /\S/);
     const resources = await page.locator('script[src],link[rel="stylesheet"],link[rel~="icon"],img[src]').evaluateAll(

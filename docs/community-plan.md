@@ -10,16 +10,16 @@ Measure accepted useful work, review responsiveness, and verified organization n
 ## Search and share hygiene
 
 The homepage is the only page in the project sitemap. Keep its canonical URL,
-Open Graph URL, preview image and sitemap aligned with the published GitHub
-Pages address. The preview uses the site's own illustrated plate. Update its
+Open Graph URL, preview image and sitemap aligned with the public website at
+https://onemealforward.dev/ (hosted on GitHub Pages). The preview uses the site's own illustrated plate. Update its
 alternative text and dimensions when replacing the image.
 
-Crawlers look for robots.txt at the host root. A file in this repository's
-project subdirectory cannot set host crawl rules. An authorized Search Console
-owner can submit the project sitemap after deployment. Check the canonical and
-sitemap on the live site; search engines choose their own titles, snippets and
-canonical URLs. Google supports a separate site name at domain or subdomain
-level. This project is hosted in a subdirectory.
+The custom domain serves this site at the host root, so its robots.txt
+can advertise the sitemap there. After an approved deployment, check the
+canonical, sitemap, robots.txt and preview image on the live domain. An
+authorized Search Console owner can submit the sitemap in the DNS-verified
+Domain property and inspect the homepage. Search engines choose their own
+titles, snippets and canonical URLs. Verification does not guarantee indexing.
 
 Describe current volunteer tasks and link to their public evidence. Claims about
 organizations and outcomes require the same verification in previews as on the

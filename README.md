@@ -4,7 +4,7 @@
 
 One Meal Forward supports SDG 2, Zero Hunger, by building a public mission board where volunteers can find project tasks and food relief organizations can propose work for review. This repository holds the website, task data and evidence behind published listings. You can contribute by testing a page, improving instructions or checking a public source.
 
-[Explore the mission board](https://gsel001.github.io/one-meal-forward/) · [Find your first task](https://github.com/gsel001/one-meal-forward/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) · [Read the contribution guide](CONTRIBUTING.md) · [Join the community](https://github.com/gsel001/one-meal-forward/discussions)
+[Explore the mission board](https://onemealforward.dev/) · [Find your first task](https://github.com/gsel001/one-meal-forward/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) · [Read the contribution guide](CONTRIBUTING.md) · [Join the community](https://github.com/gsel001/one-meal-forward/discussions)
 
 ## What works today
 
