@@ -139,10 +139,10 @@ test('volunteer and organization routes survive a missing app module', async ({ 
 test('an empty board offers a next step without unusable filters', async ({ page }) => {
   await page.route('**/data/missions.json', route => route.fulfill({ json: [] }));
   await page.goto('/');
-  await expect(page.locator('#result-count')).toHaveText('0 missions match · showing 0');
+  await expect(page.locator('#result-count')).toHaveText('0 open · 0 pending · 0 shown');
   await expect(page.locator('.mission-card')).toHaveCount(0);
   await expect(page.locator('#empty')).toBeVisible();
-  await expect(page.locator('#empty')).toHaveText('No verified missions are available right now. Browse beginner tasks on GitHub below.');
+  await expect(page.locator('#empty')).toHaveText('No verified opportunities are listed right now. Please check back later.');
   await expect(page.locator('#filters')).toBeHidden();
   await expect(page.getByRole('link', { name: 'browse all beginner tasks on GitHub' })).toBeVisible();
 });

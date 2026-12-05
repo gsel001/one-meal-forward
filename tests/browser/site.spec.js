@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 test('filters, reset, pagination and empty state',async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/');
- await expect(page.locator('.mission-card')).toHaveCount(6);await expect(page.locator('#result-count')).toContainText('24 missions');
+ await expect(page.locator('.mission-card')).toHaveCount(6);await expect(page.locator('#result-count')).toHaveText('24 open · 0 pending · 6 shown');
  await page.getByRole('button',{name:'Show more missions'}).click();await expect(page.locator('.mission-card')).toHaveCount(12);
  await page.getByRole('combobox',{name:'Your skill',exact:true}).selectOption('Translation');await expect(page.locator('.mission-card')).toHaveCount(4);
  await page.getByLabel('Search missions',{exact:true}).fill('Spanish');await expect(page.locator('.mission-card')).toHaveCount(1);
@@ -30,7 +30,7 @@ test('keyboard skip link, safe search and load error fallback',async({page})=>{
  await expect(page.getByRole('link', { name: 'browse real tasks on GitHub' })).toHaveAttribute('href',
    'https://github.com/gsel001/one-meal-forward/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22');
  await page.getByRole('button', { name: 'Try again' }).click();
- await expect(page.locator('#result-count')).toHaveText('24 missions match · showing 6');
+ await expect(page.locator('#result-count')).toHaveText('24 open · 0 pending · 6 shown');
  await expect(page.locator('#empty')).toBeHidden();
  await expect(page.locator('#filters')).toBeVisible();
  await expect(page.locator('.mission-card')).toHaveCount(6);
@@ -95,7 +95,7 @@ test('identically titled search results respect verification and task links', as
   const { search, cards, verification } = await openSearch(page, missions);
   const ids = cards.getByRole('heading');
   await search.fill('MISIO\u0301N UTIL');
-  await expect(ids).toHaveText(Array(5).fill(title));
+  await expect(ids).toHaveText([title, title]);
   await expect(cards.locator('[data-mission-action]')).toHaveCount(1);
   await expect(cards.locator('[data-mission-action]')).toHaveAttribute('href', missions[0].url);
   await verification.selectOption('verified');
@@ -105,45 +105,64 @@ test('identically titled search results respect verification and task links', as
   await expect(cards).toHaveCount(1);
   await expect(ids).toHaveAttribute('id', 'mission-accent-test-2');
   await expect(cards.locator('[data-mission-action]')).toHaveCount(0);
-  await verification.selectOption('expired');
-  await expect(cards.locator('.badge.expired')).toHaveCount(3);
-  await expect(cards.locator('[data-mission-action]')).toHaveCount(0);
+  await verification.selectOption('');
+  await expect(ids).toHaveText([title, title]);
+  await expect(cards.locator('.badge.expired')).toHaveCount(0);
+  await expect(verification.getByRole('option', { name: 'Expired', exact: true })).toHaveCount(0);
 });
 
 test('a board with only pending and expired listings offers no recruitment actions', async ({ page }) => {
   const records = [
     searchFixture('Pending listing', 0, { status: 'pending', kind: 'organization' }),
-    searchFixture('Expired listing', 1, { expiresAt: '2026-12-04', verifiedAt: '2026-12-01' }),
+    searchFixture('Expired listing', 1, {
+      expiresAt: '2026-12-04', verifiedAt: '2026-12-01', evidence: 'https://example.test/mission/1',
+    }),
     searchFixture('Example listing', 2, { example: true }),
   ];
-  const { cards, verification } = await openSearch(page, records);
-  await expect(cards.locator('.badge')).toHaveText(['Pending review', 'Expired']);
+  const { cards, search, verification } = await openSearch(page, records);
+  await expect(cards.locator('.badge')).toHaveText(['Pending review']);
   await expect(cards.locator('[data-mission-action]')).toHaveCount(0);
-  await expect(cards.getByText('Not accepting volunteers')).toHaveCount(2);
+  await expect(cards.getByText('Not accepting volunteers')).toHaveCount(1);
   const pending = page.getByRole('article', { name: 'Pending listing' });
   const expired = page.getByRole('article', { name: 'Expired listing' });
   await expect(pending.getByText(/waiting for verification.*maintainer verifies it and publishes.*No opening date is set/)).toBeVisible();
-  await expect(expired.getByText(/verification is no longer current.*maintainer renews the review and publishes.*may stay closed/)).toBeVisible();
+  await expect(expired).toHaveCount(0);
+  await expect(page.locator(`#mission-grid a[href="${records[1].url}"]`)).toHaveCount(0);
+  await expect(page.locator('#result-count')).toHaveText('0 open · 1 pending · 1 shown');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await expect(page.locator('#partner-count')).toHaveText('0');
   await expect(page.locator('#empty')).toBeVisible();
-  await expect(page.locator('#empty')).toHaveText('No verified missions are available right now. Browse beginner tasks on GitHub below.');
+  await expect(page.locator('#empty')).toHaveText('No verified opportunities are listed right now. Please check back later.');
   await expect(page.getByRole('link', { name: 'Browse all beginner tasks on GitHub' })).toBeVisible();
   await verification.selectOption('verified');
   await expect(cards).toHaveCount(0);
-  await expect(page.locator('#empty')).toHaveText('No missions match your search or filters. Try changing your search or clearing the filters.');
+  const empty = page.locator('#empty');
+  await expect(empty).toHaveText('No verified opportunities are listed right now. Please check back later.');
+  await verification.selectOption('');
+  await search.fill('Expired listing');
+  await expect(cards).toHaveCount(0);
+  await expect(empty).toHaveText('No verified opportunities are listed right now. Please check back later.');
   await page.getByRole('button', { name: 'Clear filters' }).click();
   await page.clock.runFor(1);
-  await expect(cards.locator('.badge')).toHaveText(['Pending review', 'Expired']);
+  await expect(verification).toHaveValue('');
+  await expect(cards.locator('.badge')).toHaveText(['Pending review']);
   await expect(cards.locator('[data-mission-action]')).toHaveCount(0);
+  await expect(expired).toHaveCount(0);
 
-  // A later publication verifies one listing. Reloading must leave the other closed.
+  // Publishing one verified listing creates a real filter-miss case.
   Object.assign(records[0], { status: 'verified', reviewer: 'Fixture reviewer', consentEvidence: 'https://example.test/consent' });
   await page.reload();
   await expect(pending.locator('[data-mission-action]')).toHaveAttribute('href', records[0].url);
   await expect(pending.getByText(/waiting for verification/)).toHaveCount(0);
-  await expect(expired.locator('[data-mission-action]')).toHaveCount(0);
-  await expect(page.locator('#empty')).toBeHidden();
+  await expect(expired).toHaveCount(0);
+  await expect(empty).toBeHidden();
+  await search.fill('missing');
+  await expect(empty).toHaveText('No missions match your search or filters. Try changing your search or clearing the filters.');
+  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await page.clock.runFor(1);
+  await expect(pending.locator('[data-mission-action]')).toHaveAttribute('href', records[0].url);
+  await expect(expired).toHaveCount(0);
+  await expect(empty).toBeHidden();
 });
 
 test('an active normalized query stays applied when one match expires at midnight UTC', async ({ page }) => {

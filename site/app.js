@@ -39,10 +39,7 @@ function card(m, strings, now, refresh) {
   const evidence = element('p', '', 'card-evidence');
   evidence.append(link(`Evidence · reviewed ${m.verifiedAt}`, m.evidence), document.createTextNode(` · expires ${m.expiresAt}`));
   article.append(top, title, element('p', m.organization, 'org'), element('p', m.description, 'description'), tags, bottom);
-  if (status !== 'verified') {
-    const reason = status === 'pending' ? strings.pendingReason : strings.expiredReason;
-    article.append(element('p', reason, 'description'));
-  }
+  if (status === 'pending') article.append(element('p', strings.pendingReason, 'description'));
   article.append(evidence);
   return article;
 }
@@ -63,11 +60,12 @@ try {
     const focusedHref = focused?.getAttribute('href');
     const filtered = filterMissions(missions, Object.fromEntries(new FormData(form)), now);
     grid.replaceChildren(...filtered.slice(0, limit).map(m => card(m, strings, now, render)));
-    count.textContent = `${filtered.length} ${strings.results} · showing ${Math.min(limit, filtered.length)}`;
+    const openMatches = filtered.filter(m => effectiveStatus(m, now) === 'verified').length;
+    const pendingMatches = filtered.length - openMatches;
+    count.textContent = `${openMatches} open · ${pendingMatches} pending · ${Math.min(limit, filtered.length)} shown`;
     const verified = missions.filter(m => effectiveStatus(m, now) === 'verified');
-    empty.hidden = filtered.length > 0 && verified.length > 0;
-    const noMatches = missions.length > 0 && filtered.length === 0;
-    empty.textContent = noMatches ? strings.noResults : strings.noMissions;
+    empty.hidden = verified.length > 0 && filtered.length > 0;
+    empty.textContent = verified.length === 0 ? strings.noMissions : strings.noResults;
     more.hidden = filtered.length <= limit;
     document.querySelector('#partner-count').textContent = verified.filter(m => m.kind === 'organization').length;
     // Keep focus in the same card; if filtering removes it, announce results.
