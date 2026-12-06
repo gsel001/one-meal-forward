@@ -67,6 +67,32 @@ async function openSearch(page, missions, now = `${searchDate}T12:00:00.000Z`) {
   };
 }
 
+test('an expired-only board hides filters and keeps a useful next step', async ({ page }) => {
+  const expired = searchFixture('Expired listing', 0, {
+    verifiedAt: '2026-12-01', expiresAt: '2026-12-04',
+  });
+  const { cards } = await openSearch(page, [expired]);
+  await expect(cards).toHaveCount(0);
+  await expect(page.locator('#filters')).toBeHidden();
+  await expect(page.locator('#empty')).toHaveText('No verified opportunities are listed right now. Please check back later.');
+  await expect(page.getByRole('link', { name: 'Browse all beginner tasks on GitHub' })).toBeVisible();
+});
+
+test('filters hide and focus moves to results when the last opportunity expires', async ({ page }) => {
+  const lastOpportunity = searchFixture('Last opportunity', 0, {
+    verifiedAt: '2026-09-06', expiresAt: searchDate,
+  });
+  const { search, cards } = await openSearch(page, [lastOpportunity], `${searchDate}T23:59:59.999Z`);
+  const filters = page.locator('#filters');
+  await expect(cards).toHaveCount(1);
+  await expect(filters).toBeVisible();
+  await search.focus();
+  await page.clock.runFor(1);
+  await expect(cards).toHaveCount(0);
+  await expect(filters).toBeHidden();
+  await expect(page.locator('#result-count')).toBeFocused();
+});
+
 async function loadSearchFixtures(page, titles) {
   const missions = titles.map((title, index) => searchFixture(title, index));
   const ui = await openSearch(page, missions);

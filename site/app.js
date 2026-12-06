@@ -55,11 +55,14 @@ try {
   function render() {
     const now = new Date();
     const focused = document.activeElement;
+    const focusedInFilters = form.contains(focused);
     const focusedTitle = focused && grid.contains(focused) ? focused.closest('.mission-card')?.querySelector('h3')?.id : null;
     const focusedAction = focused?.hasAttribute('data-mission-action');
     const focusedHref = focused?.getAttribute('href');
+    const available = filterMissions(missions, {}, now);
     const filtered = filterMissions(missions, Object.fromEntries(new FormData(form)), now);
     grid.replaceChildren(...filtered.slice(0, limit).map(m => card(m, strings, now, render)));
+    form.hidden = available.length === 0;
     const openMatches = filtered.filter(m => effectiveStatus(m, now) === 'verified').length;
     const pendingMatches = filtered.length - openMatches;
     count.textContent = `${openMatches} open · ${pendingMatches} pending · ${Math.min(limit, filtered.length)} shown`;
@@ -77,6 +80,10 @@ try {
       if (!sameLink) target.tabIndex = -1;
       target.focus({ preventScroll: true });
     }
+    if (focusedInFilters && form.hidden) {
+      count.tabIndex = -1;
+      count.focus({ preventScroll: true });
+    }
     clearTimeout(expiryTimer);
     const nextExpiry = Math.min(...missions.map(expiryTime).filter(time => time > now.getTime()));
     // Long delays must be split to avoid the browser's signed 32-bit overflow.
@@ -90,7 +97,6 @@ try {
   more.addEventListener('click', () => { const previous = limit; limit += 6; render(); const first = grid.children[previous]?.querySelector('a'); first?.focus(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
   window.addEventListener('pageshow', render);
-  form.hidden = missions.length === 0;
   document.querySelector('#contribution-count').textContent = contributions;
   document.querySelector('#impact-note').textContent = `${impact.note} Ledger as of ${impact.asOf}.`;
 } catch {
