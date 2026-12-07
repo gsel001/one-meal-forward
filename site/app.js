@@ -3,6 +3,7 @@ const grid = document.querySelector('#mission-grid');
 const count = document.querySelector('#result-count');
 const empty = document.querySelector('#empty');
 const form = document.querySelector('#filters');
+form.hidden = true;
 const icons = { Writing: '✎', Translation: '文', Accessibility: '◎', Research: '⌕', Design: '◇', Testing: '✓' };
 function element(tag, text, className) {
   const node = document.createElement(tag); if (text) node.textContent = text;
@@ -11,6 +12,15 @@ function element(tag, text, className) {
 function link(text, href) {
   const node = element('a', text); const url = safeUrl(href);
   if (url) node.href = url; return node;
+}
+const boardMessageFallback = {
+  noResults: "No missions match your search or filters. Try changing your search or clearing the filters.",
+  noMissions: "No verified opportunities are listed right now. Please check back later.",
+  pendingReason: "This task is waiting for verification. Recruitment can open only after a maintainer verifies it and publishes the updated listing. No opening date is set.",
+};
+function boardMessage(strings, key) {
+  const value = strings?.[key];
+  return typeof value === 'string' && value.trim() ? value : boardMessageFallback[key];
 }
 function card(m, strings, now, refresh) {
   const status = effectiveStatus(m, now);
@@ -39,7 +49,7 @@ function card(m, strings, now, refresh) {
   const evidence = element('p', '', 'card-evidence');
   evidence.append(link(`Evidence · reviewed ${m.verifiedAt}`, m.evidence), document.createTextNode(` · expires ${m.expiresAt}`));
   article.append(top, title, element('p', m.organization, 'org'), element('p', m.description, 'description'), tags, bottom);
-  if (status === 'pending') article.append(element('p', strings.pendingReason, 'description'));
+  if (status === 'pending') article.append(element('p', boardMessage(strings, 'pendingReason'), 'description'));
   article.append(evidence);
   return article;
 }
@@ -68,7 +78,7 @@ try {
     count.textContent = `${openMatches} open · ${pendingMatches} pending · ${Math.min(limit, filtered.length)} shown`;
     const verified = missions.filter(m => effectiveStatus(m, now) === 'verified');
     empty.hidden = verified.length > 0 && filtered.length > 0;
-    empty.textContent = verified.length === 0 ? strings.noMissions : strings.noResults;
+    empty.textContent = verified.length === 0 ? boardMessage(strings, 'noMissions') : boardMessage(strings, 'noResults');
     more.hidden = filtered.length <= limit;
     document.querySelector('#partner-count').textContent = verified.filter(m => m.kind === 'organization').length;
     // Keep focus in the same card; if filtering removes it, announce results.
