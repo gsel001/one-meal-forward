@@ -7,5 +7,8 @@
   "verified": "Project task",
   "pending": "Pending review",
   "pendingReason": "This task is waiting for verification. Recruitment can open only after a maintainer verifies it and publishes the updated listing. No opening date is set.",
-  "example": "Example only"
+  "example": "Example only",
+  "results": "missions match",
+  "empty": "No missions match these filters. Try another skill or clear your filters.",
+  "expired": "Expired"
 }
