@@ -15,9 +15,21 @@ test('WCAG automated accessibility scan',async({page})=>{await page.goto('/');aw
 test('keyboard skip link, safe search and load error fallback',async({page})=>{
  await page.goto('/');await page.keyboard.press('Tab');await expect(page.getByRole('link',{name:'Skip to content'})).toBeFocused();
  await page.getByLabel('Search missions',{exact:true}).fill('<img src=x onerror=alert(1)>');await expect(page.locator('#empty')).toBeVisible();expect(await page.locator('#mission-grid img').count()).toBe(0);
- await page.route('**/data/missions.json',route=>route.abort());await page.reload();await expect(page.locator('#result-count')).toContainText('could not be loaded');await expect(page.locator('#empty a')).toHaveAttribute('href',/github.com/);
+ await page.route('**/data/missions.json',route=>route.abort());await page.reload();await expect(page.locator('#result-count')).toContainText('could not be loaded');await expect(page.locator('#empty a')).toHaveAttribute('href',/^https:\/\/github\.com\/onemealforward\/omf\/issues\?/);
 });
-test('JavaScript-free fallback',async({browser})=>{const context=await browser.newContext({javaScriptEnabled:false});const page=await context.newPage();await page.goto('http://127.0.0.1:4173');await expect(page.getByRole('link',{name:'browse all beginner tasks on GitHub'})).toBeVisible();await context.close();});
+test('JavaScript-free fallback',async({browser})=>{const context=await browser.newContext({javaScriptEnabled:false});const page=await context.newPage();await page.goto('http://127.0.0.1:4173');const fallback=page.getByRole('link',{name:'browse all beginner tasks on GitHub'});await expect(fallback).toBeVisible();await expect(fallback).toHaveAttribute('href',/^https:\/\/github\.com\/onemealforward\/omf\/issues\?/);await context.close();});
+
+test('published mission and submission links use the transferred repository', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-08T12:00:00.000Z') });
+  await page.goto('/');
+  const origin = 'https://github.com/onemealforward/omf';
+  await expect(page.getByRole('link', { name: 'Contribute' })).toHaveAttribute('href', origin);
+  await expect(page.getByRole('link', { name: 'Submit an organization mission' }))
+    .toHaveAttribute('href', origin + '/issues/new?template=mission.yml');
+  const card = page.locator('.mission-card').filter({ has: page.getByRole('heading', { name: 'Write a plain-language mission submission walkthrough' }) });
+  await expect(card.locator('[data-mission-action]')).toHaveAttribute('href', origin + '/issues/1');
+  await expect(card.getByRole('link', { name: /Evidence/ })).toHaveAttribute('href', origin + '/issues/1');
+});
 
 const searchDate = '2026-12-05';
 const searchExpires = '2026-12-31';
