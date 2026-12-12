@@ -1,5 +1,11 @@
 # OneMealForward ↗
 
+> **One Meal Forward has moved to [onemealforward/omf](https://github.com/onemealforward/omf).**
+>
+> I maintain this personal fork for development. Please open issues and pull requests in the official repository.
+>
+> [Find a volunteer task](https://github.com/onemealforward/omf/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) · [Read the contribution guide](https://github.com/onemealforward/omf/blob/main/docs/first-contribution.md) · [Visit the website](https://onemealforward.dev/)
+
 **Small actions. A world with less hunger.**
 
 OneMealForward is a free, open-source project making action against hunger accessible to anyone, anywhere—regardless of coding experience, financial resources, or language.
@@ -20,7 +26,7 @@ OneMealForward is a free, open-source project making action against hunger acces
 
 ## Start in under 10 minutes
 
-You can contribute without writing code. Pick one small task, check its acceptance criteria, and ask for help if needed. Our [first contribution guide](docs/first-contribution.md) walks through a browser-only documentation change. Researchers verify public sources; translators prepare reviewed language files; designers and testers improve access.
+You can contribute without writing code. Pick one small task, check its acceptance criteria, and ask for help if needed. Our [first contribution guide](https://github.com/onemealforward/omf/blob/main/docs/first-contribution.md) walks through a browser-only documentation change. Researchers verify public sources; translators prepare reviewed language files; designers and testers improve access.
 
 Food-relief organizations can [suggest a mission](https://github.com/onemealforward/omf/issues/new?template=mission.yml). Submitting a request does not publish a listing, establish a partnership, or imply endorsement. A maintainer reviews consent, evidence, safeguarding, and expiration before a listing is accepted.
 
@@ -58,4 +64,4 @@ GitHub Pages hosts a static artifact built only after checks pass. GitHub Action
 
 ## License
 
-Apache License 2.0. Contributions are accepted under the same license. See [LICENSE](LICENSE) and [CONTRIBUTING.md](CONTRIBUTING.md).
+Apache License 2.0. Contributions are accepted under the same license. See [LICENSE](LICENSE) and [CONTRIBUTING.md](https://github.com/onemealforward/omf/blob/main/CONTRIBUTING.md).
